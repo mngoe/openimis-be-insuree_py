@@ -272,7 +272,12 @@ class UpdateInsureeMutation(OpenIMISMutation):
             if type(user) is AnonymousUser or not user.id:
                 raise ValidationError(
                     _("mutation.authentication_required"))
-            if not user.has_perms(InsureeConfig.gql_mutation_create_insurees_perms):
+            # The update right (101103), not the create one (101102): editing an
+            # existing insuree is not creating one, and the two are separate rights.
+            # This checked create until now, so a role holding only "create insuree"
+            # could edit every insuree it could reach, while a role holding only
+            # "update insuree" could edit none.
+            if not user.has_perms(InsureeConfig.gql_mutation_update_insurees_perms):
                 raise PermissionDenied(_("unauthorized"))
             if 'uuid' not in data:
                 raise ValidationError(
