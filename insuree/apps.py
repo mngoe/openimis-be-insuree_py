@@ -10,7 +10,6 @@ DEFAULT_CFG = {
     "gql_query_insurees_perms": ["101101"],
     "gql_query_insuree_perms": ["101101"],
     "gql_query_insuree_photo_perms": ["101101"],
-    "gql_query_insuree_officers_perms": [],
     "gql_query_insuree_family_members": ["101101"],
     "gql_query_families_perms": ["101001"],
     "gql_query_insuree_policy_perms": ["101500"],
@@ -38,6 +37,16 @@ DEFAULT_CFG = {
     "insuree_fsp_mandatory": False,
     "insuree_as_worker": False,
     "is_insuree_photo_required": False,
+    "no_location_check": False,
+    "mpi_base_url": None,
+    "mpi_auth_user": None,
+    "mpi_auth_password": None,
+    "mpi_timeout_connect": 3,
+    "mpi_timeout_read": 7,
+    "mpi_total_timeout": 10,
+    "mpi_patient_path": "/api/fhir/Patient",
+    "mpi_default_location_code": "05BAT06V",
+    "mpi_fallback_enabled": False,
 }
 
 
@@ -49,7 +58,6 @@ class InsureeConfig(AppConfig):
 
     gql_query_insuree_family_members = []
     gql_query_families_perms = []
-    gql_query_insuree_officers_perms = []
     gql_query_insuree_policy_perms = []
     gql_query_insuree_photo_perms = []
     gql_mutation_create_families_perms = []
@@ -75,6 +83,16 @@ class InsureeConfig(AppConfig):
     insuree_fsp_mandatory = None
     insuree_as_worker = None
     is_insuree_photo_required = None
+    no_location_check = None
+    mpi_base_url = None
+    mpi_auth_user = None
+    mpi_auth_password = None
+    mpi_timeout_connect = 3
+    mpi_timeout_read = 7
+    mpi_total_timeout = 10
+    mpi_patient_path = "/api/fhir/Patient"
+    mpi_default_location_code = "05BAT06V"
+    mpi_fallback_enabled = False
 
     def __load_config(self, cfg):
         for field in cfg:

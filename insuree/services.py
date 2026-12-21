@@ -19,6 +19,7 @@ from core.models import filter_validity, resolved_id_reference
 from cs.models import ChequeImportLine
 from location import models as location_models
 from .models import FamilyMutation, InsureeMutation
+from .utils import normalize_insuree_number
 
 logger = logging.getLogger(__name__)
 
@@ -67,6 +68,13 @@ def custom_insuree_number_validation(insuree_number):
 
 
 def validate_insuree_number(insuree_number, insuree_uuid=None):
+    try:
+        insuree_number = normalize_insuree_number(insuree_number)
+    except ValidationError as exc:
+        return [{
+            "errorCode": InsureeConfig.validation_code_invalid_insuree_number_exception,
+            "message": exc.messages[0] if exc.messages else str(exc),
+        }]
     query = Insuree.objects.filter(
         chf_id=insuree_number, validity_to__isnull=True)
     insuree = query.first()
@@ -357,6 +365,9 @@ class InsureeService:
     @register_service_signal('insuree_service.create_or_update')
     def create_or_update(self, data, create_family=True):
         # client_mutation_id = data.pop('client_mutation_id_save', None)
+        if data.get("chf_id") is not None:
+            data["chf_id"] = normalize_insuree_number(data["chf_id"])
+        print("create or update...")
         if "uuid" in data:
             existing_insuree = Insuree.objects.filter(uuid=data["uuid"]).first()
             if existing_insuree:
@@ -386,6 +397,7 @@ class InsureeService:
         #         if not insuree.family:
         #             print("Auto Create Familly")
         #             create_insuree_family(self.user, client_mutation_id, insuree)
+        print("data is ", data)
         photo_data = data.pop('photo', None)
         from core import datetime
         now = datetime.datetime.now()
@@ -414,6 +426,7 @@ class InsureeService:
             else:
                 self.activate_policies_of_insuree(insuree, audit_user_id=data['audit_user_id'])
         if InsureeConfig.insuree_fsp_mandatory and 'health_facility_id' not in data:
+            print("mutation.insuree.fsp_required")
             raise ValidationError("mutation.insuree.fsp_required")
 
         if not insuree:
@@ -433,6 +446,7 @@ class InsureeService:
                 print("Auto Create Missing Familly")
                 insuree.head = True
                 create_insuree_family(self.user, insuree)
+        print("returning ", insuree)
         return insuree
 
     def disable_policies_of_insuree(self, insuree, status_date):
@@ -531,7 +545,8 @@ class InsureeService:
             }
 
     def _update(self, insuree, data):
-        insuree.save_history()
+        # no save_history() here: _create_or_update archives the row it reloads from the DB
+        # (doing both wrote two history rows per update, #38082)
         # reset the non required fields
         # (each update is 'complete', necessary to be able to set 'null')
         reset_insuree_before_update(insuree)
@@ -544,19 +559,21 @@ class InsureePolicyService:
     def add_insuree_policy(self, insuree):
         from policy.models import Policy
         policies = Policy.objects.filter(family_id=insuree.family_id)
+        from policy.member_ages import member_coverage, insuree_policy_values
         for policy in policies:
             if policy.can_add_insuree():
+                # the product's age limits decide whether the new member is covered, and when
+                if not member_coverage(policy.product, insuree, policy.start_date, policy.expiry_date).covered:
+                    logger.debug("Insuree %s not covered by policy %s (age limits)", insuree.chf_id, policy.uuid)
+                    continue
                 ip = InsureePolicy(
                     insuree=insuree,
                     policy=policy,
                     enrollment_date=policy.enroll_date,
-                    start_date=policy.start_date,
-                    effective_date=policy.effective_date,
-                    expiry_date=policy.expiry_date,
+                    **insuree_policy_values(policy.product, insuree, policy),
                     offline=False,
                     audit_user_id=self.user.i_user.id
                 )
-                print(ip.__dict__)
                 ip.save()
 
 
