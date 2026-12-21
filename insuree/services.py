@@ -538,14 +538,6 @@ class InsureeService:
         reset_insuree_before_update(insuree)
         [setattr(insuree, key, data[key]) for key in data]
 
-    def _update(self, insuree, data):
-        insuree.save_history()
-        # reset the non required fields
-        # (each update is 'complete', necessary to be able to set 'null')
-        reset_insuree_before_update(insuree)
-        [setattr(insuree, key, data[key]) for key in data]
-
-
 class InsureePolicyService:
     def __init__(self, user):
         self.user = user
