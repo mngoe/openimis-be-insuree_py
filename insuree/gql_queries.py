@@ -9,6 +9,7 @@ from policy.gql_queries import PolicyGQLType
 from core import prefix_filterset, filter_validity, ExtendedConnection
 from django.utils.translation import gettext as _
 from django.core.exceptions import PermissionDenied
+from core.gql import ScopedQuerysetMixin
 
 from .services import load_photo_file
 
@@ -21,7 +22,7 @@ class GenderGQLType(DjangoObjectType):
         }
 
 
-class PhotoGQLType(DjangoObjectType):
+class PhotoGQLType(ScopedQuerysetMixin, DjangoObjectType):
     photo = graphene.String()
 
     def resolve_photo(self, info):
@@ -242,11 +243,11 @@ class InsureePolicyGQLType(DjangoObjectType):
         return InsureePolicy.get_queryset(queryset, info)
 
 
-class FamilyMutationGQLType(DjangoObjectType):
+class FamilyMutationGQLType(ScopedQuerysetMixin, DjangoObjectType):
     class Meta:
         model = FamilyMutation
 
 
-class InsureeMutationGQLType(DjangoObjectType):
+class InsureeMutationGQLType(ScopedQuerysetMixin, DjangoObjectType):
     class Meta:
         model = InsureeMutation
