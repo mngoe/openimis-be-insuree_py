@@ -552,8 +552,6 @@ class InsureeService:
         reset_insuree_before_update(insuree)
         [setattr(insuree, key, data[key]) for key in data]
 
-
-
 class InsureePolicyService:
     def __init__(self, user):
         self.user = user
